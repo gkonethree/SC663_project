@@ -3,7 +3,7 @@ import os
 import time
 import numpy as np
 from .generate import (er_graph, hub_graph, precision_diag_dominant,
-                      sample_gaussian)
+                      sample_gaussian, precision_projection)
 from .glasso import glasso_path, lam_max_glasso
 from .nbhd import nbhd_path, lam_max_nbhd
 from .metrics import edges_from, tpr_fpr_f1
@@ -19,7 +19,7 @@ def glasso_estimator(X, ratios):
     bad = np.where(X.std(0) == 0)[0]
     if len(bad):
         raise ValueError(f"column {bad[0]} is constant; drop it first")
-    S = np.corrcoef(X, rowvar=False)
+    S = np.cov(X, rowvar=False, bias=True)
     Zs = glasso_path(S, np.asarray(ratios) * lam_max_glasso(S))
     return [edges_from(Z) for Z in Zs]
 
@@ -50,15 +50,14 @@ NETWORKS = {
     "ER": lambda p: er_graph(p, 0.2),
     "Hub": lambda p: hub_graph(p, 4),
 }
-METHODS = {"diag-dom": precision_diag_dominant}
+METHODS = {"diag-dom": precision_diag_dominant, "projection" : precision_projection}
 
 
 def build_models(p):
-
     models = {}
     for (network_name, network_function) in NETWORKS.items():
         adj = network_function(p)
-        for (q_method_name, q_method_function) in METHODS.items():
+        for (q_method_name, q_method_function) in METHODS.items():    
             models[(network_name, q_method_name)] = (adj, q_method_function(adj))
     return models
 

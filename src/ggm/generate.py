@@ -37,3 +37,34 @@ def sample_gaussian(Q, N):
     L = np.linalg.cholesky(Q)
     Z = np.random.standard_normal((Q.shape[0], N))
     return np.linalg.solve(L.T, Z).T
+
+#projection algorithm code
+def nearest_valid(Cbar, adj, eps=0.0, tol=1e-9, max_iter=100000):
+    p = adj.shape[0]
+    keep = adj | np.eye(p, dtype=bool)
+
+    def P_A(X):
+        Y = np.where(keep, X, 0.0)
+        np.fill_diagonal(Y, 1.0)
+        return Y
+
+    def P_K(R):
+        w, V = np.linalg.eigh((R + R.T) / 2.0)
+        return (V * np.maximum(w, eps)) @ V.T
+
+    Y, dS = P_A(Cbar), np.zeros((p, p))
+    for _ in range(max_iter):
+        R = Y - dS
+        X = P_K(R)
+        dS = X - R
+        Y_new = P_A(X)
+        gap = max(np.linalg.norm(Y_new - Y), np.linalg.norm(X - Y_new))
+        Y = Y_new
+        if gap < tol:
+            return (Y + Y.T) / 2.0
+    raise RuntimeError("projection did not converge")
+
+def precision_projection(adj, eps=0.1):
+    p = adj.shape[0]
+    T = np.triu(np.random.uniform(-1.0, 1.0, (p, p)) * adj, 1)
+    return unit_diag(nearest_valid(T + T.T + np.eye(p), adj, eps=eps))

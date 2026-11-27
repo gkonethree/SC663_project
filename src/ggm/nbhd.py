@@ -1,11 +1,3 @@
-"""Neighbourhood selection (Meinshausen-Buhlmann) with our own lasso solver.
-
-Each variable is regressed on all the others with the lasso,
-    (1/2N) ||x_j - X_{-j} b||^2 + lam ||b||_1,
-solved by cyclic coordinate descent on the Gram matrix.  The p regressions
-share the Gram matrix, so one sweep updates coordinate k for all p nodes at
-once (vectorised), which makes full lambda paths cheap.
-"""
 import numpy as np
 
 

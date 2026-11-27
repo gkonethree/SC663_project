@@ -8,12 +8,20 @@ from .generate import (er_graph, hub_graph, precision_diag_dominant,
 from .glasso import glasso_path, lam_max_glasso
 from .nbhd import nbhd_path, lam_max_nbhd
 from .metrics import edges_from, tpr_fpr_f1
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 
-# An estimator maps (X, lambdas) to one boolean adjacency per ratio; the actual
+# An estimator maps (X, ratios) to one boolean adjacency per ratio; the actual
 # penalty is lam = ratio * (that estimator's own lam_max), so paths are comparable.
 
 
-def glasso_estimator(X, lambdas):
+def estimate_at(est, lam_max_fn, X, lam):
+    """Edge set at an *absolute* penalty lam (est works with ratios)."""
+    return est(X, [lam / lam_max_fn(X)])[0]
+
+def glasso_estimator(X, ratios):
     """Graphical lasso on the sample correlation matrix (scale free, same
     footing as the standardised neighbourhood selection).  Edges = exact
     nonzeros of the ADMM variable Z."""
@@ -21,23 +29,23 @@ def glasso_estimator(X, lambdas):
     if len(bad):
         raise ValueError(f"column {bad[0]} is constant; drop it first")
     S = np.corrcoef(X, rowvar=False)
-    Zs = glasso_path(S, np.asarray(lambdas) * lam_max_glasso(S))
+    Zs = glasso_path(S, np.asarray(ratios) * lam_max_glasso(S))
     return [edges_from(Z) for Z in Zs]
 
 
-def nbhd_estimator(X, lambdas, rule="or"):
+def nbhd_estimator(X, ratios, rule="or"):
     """Neighbourhood selection with our lasso, OR rule by default."""
-    return nbhd_path(X, np.asarray(lambdas) * lam_max_nbhd(X), rule=rule)
+    return nbhd_path(X, np.asarray(ratios) * lam_max_nbhd(X), rule=rule)
 
 
-def run_roc(ests, Q, adj, N, lambdas, n_rep):
+def run_roc(ests, Q, adj, N, ratios, n_rep):
 
-    acc = {k: np.zeros((3, len(lambdas))) for k in ests}
+    acc = {k: np.zeros((3, len(ratios))) for k in ests}
 
     for _ in range(n_rep):
         X = sample_gaussian(Q, N)
         for k, est in ests.items():
-            acc[k] += np.array([tpr_fpr_f1(a, adj) for a in est(X, lambdas)]).T
+            acc[k] += np.array([tpr_fpr_f1(a, adj) for a in est(X, ratios)]).T
     out = {}
 
     for k, a in acc.items():
@@ -48,7 +56,7 @@ def run_roc(ests, Q, adj, N, lambdas, n_rep):
 
 
 NETWORKS = {
-    "ER": lambda p: er_graph(p, 0.05),
+    "ER": lambda p: er_graph(p, 0.2),
     "Hub": lambda p: hub_graph(p, 4),
 }
 METHODS = {"diag-dom": precision_diag_dominant}
@@ -64,13 +72,13 @@ def build_models(p):
     return models
 
 
-def run_partA(p=40, Ns=(20, 60, 150), n_rep=20, n_lambdas=40,out_dir="results", seed=2026, verbose=True):
+def run_partA(p=40, Ns=(20, 60, 150), n_rep=20, n_ratios=40,out_dir="results",verbose=True):
     
     os.makedirs(out_dir, exist_ok=True)
-    lambdas = np.geomspace(1.1, 0.01, n_lambdas)
+    ratios = np.geomspace(1.1, 0.01, n_ratios)
     ests = {"glasso": glasso_estimator, "nbhd": nbhd_estimator}
     models = build_models(p)
-    results = {"p": p, "Ns": list(Ns), "n_rep": n_rep, "lambdas": lambdas.tolist(),
+    results = {"p": p, "Ns": list(Ns), "n_rep": n_rep, "ratios": ratios.tolist(),
                "panels": {}, "edge_strengths": {}}
     
     t0 = time.time()
@@ -87,7 +95,7 @@ def run_partA(p=40, Ns=(20, 60, 150), n_rep=20, n_lambdas=40,out_dir="results", 
         
         results["panels"][key] = {}
         for N in Ns:
-            results["panels"][key][str(N)] = run_roc(ests, Q, adj, N, lambdas, n_rep)
+            results["panels"][key][str(N)] = run_roc(ests, Q, adj, N, ratios, n_rep)
             if verbose:
                 r = results["panels"][key][str(N)]
                 print(f"[{time.time()-t0:6.0f}s] {key:18s} N={N:4d} ")
@@ -100,9 +108,6 @@ def run_partA(p=40, Ns=(20, 60, 150), n_rep=20, n_lambdas=40,out_dir="results", 
 
 
 def plot_partA(results, out_dir):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     Ns = results["Ns"]
     cols = plt.cm.viridis(np.linspace(0.05, 0.85, len(Ns)))
     keys = list(results["panels"])
@@ -117,7 +122,7 @@ def plot_partA(results, out_dir):
             ax.set_xlim(0, xmax); ax.set_ylim(0, 1.0)
             ax.set_title(key.replace("|", ", "), fontsize=10)
             ax.set_xlabel("average FPR"); ax.set_ylabel("average TPR")
-        from matplotlib.lines import Line2D
+        
         h = [Line2D([], [], color=c, label=f"N={N}") for c, N in zip(cols, Ns)]
         h += [Line2D([], [], color="k", ls="-", label="graphical lasso"),
               Line2D([], [], color="k", ls="--", label="neighbourhood sel. (OR)")]

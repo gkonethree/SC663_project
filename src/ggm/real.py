@@ -102,12 +102,12 @@ def make_pd_on_graph(Qhat, adj, delta=0.1):
 
 def matched_simulation(Q, N, estimator, lam_max_fn, lam, n_rep=50, seed=0):
     """Draw data from Q (the stable network taken as truth), re-estimate at the
-    same absolute lam, return mean (TPR, FPR)."""
+    same absolute lam, return mean (TPR, FPR, F1)."""
     np.random.seed(seed)            # sample_gaussian uses the global RNG
     truth = edges_from(Q)
-    acc = np.zeros(2)
+    acc = np.zeros(3)
     for _ in range(n_rep):
         X = standardize(sample_gaussian(Q, N))
         est = estimate_at(estimator, lam_max_fn, X, lam)
-        acc += tpr_fpr_f1(est, truth)[:2]
+        acc += tpr_fpr_f1(est, truth)
     return tuple(acc / n_rep)

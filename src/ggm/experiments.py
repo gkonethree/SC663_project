@@ -1,4 +1,3 @@
-"""Part A: ROC experiments comparing graphical lasso and neighbourhood selection."""
 import json
 import os
 import time
@@ -15,10 +14,6 @@ from matplotlib.lines import Line2D
 
 # An estimator maps (X, ratios) to one boolean adjacency per ratio; the actual
 # penalty is lam = ratio * (that estimator's own lam_max), so paths are comparable.
-
-def estimate_at(est, lam_max_fn, X, lam):
-    """Edge set at an *absolute* penalty lam (est works with ratios)."""
-    return est(X, [lam / lam_max_fn(X)])[0]
 
 def glasso_estimator(X, ratios):
     bad = np.where(X.std(0) == 0)[0]

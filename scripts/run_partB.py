@@ -44,7 +44,7 @@ for k, (est, lmf) in ests.items():
     Zfill = np.where((Z == 0) & stable, np.linalg.inv(S), Z)
 
     Q = make_pd_on_graph(Zfill, stable)
-    tpr, fpr = matched_simulation(Q, N, est, lmf, lam, n_rep=50, seed=5)
+    tpr, fpr, f1 = matched_simulation(Q, N, est, lmf, lam, n_rep=50, seed=5)
     iu = np.triu_indices(p, 1)
     edges = [(names[i], names[j], float(freq[i, j]))
              for i, j in zip(*iu) if stable[i, j]]
@@ -53,14 +53,15 @@ for k, (est, lmf) in ests.items():
         "ratio": ratio, "lambda_abs": float(lam),
         "n_edges_full_data": int(full.sum() // 2),
         "n_stable": int(stable.sum() // 2),
-        "matched_sim_tpr": tpr, "matched_sim_fpr": fpr,
+        "matched_sim_tpr": float(tpr), "matched_sim_fpr": float(fpr),
+        "matched_sim_f1": float(f1),
         "stable_edges": edges,
         "freq_hist": np.histogram(freq[iu], bins=[0, .2, .5, .8, 1.0001])[0].tolist(),
     }
     r = res[k]
     print(f"\n== {k}: lambda/lam_max={ratio:.4f} (abs {lam:.4f}); full-data edges "
           f"{r['n_edges_full_data']}/{p*(p-1)//2}; stable (>= {THRESH:.0%}) {r['n_stable']}")
-    print(f"   matched simulation: TPR={tpr:.3f}  FPR={fpr:.3f}")
+    print(f"   matched simulation: TPR={tpr:.3f}  FPR={fpr:.3f}  F1={f1:.3f}")
     print("   selection-frequency histogram [0-.2,.2-.5,.5-.8,.8-1]:", r["freq_hist"])
     for e in edges[:12]:
         print(f"   {e[0]:>5s}-{e[1]:<5s} freq={e[2]:.2f}")

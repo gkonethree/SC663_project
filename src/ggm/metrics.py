@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def edges_from(M, tol=0.0):
+def edges_from(M, tol=1e-8):
     """Boolean off-diagonal support of a matrix."""
     e = np.abs(M) > tol
     np.fill_diagonal(e, False)

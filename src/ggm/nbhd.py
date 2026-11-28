@@ -1,6 +1,6 @@
 import numpy as np
 
-
+#soft thersholding
 def _soft(a, t):
     return np.sign(a) * np.maximum(np.abs(a) - t, 0.0)
 
@@ -15,7 +15,7 @@ def _cd_gram(G, C, lam, B0=None, zero_diag=False, max_iter=500, tol=1e-8):
         delta = 0.0
         for k in range(d):
             rho = C[k] - G[k] @ B + G[k, k] * B[k]
-            gkk = G[k, k] if G[k, k] > 0 else np.inf   # constant column: coef 0, no NaN
+            gkk = G[k, k] if G[k, k] > 0 else np.inf   
             new = _soft(rho, lam) / gkk
             if zero_diag:
                 new[k] = 0.0
@@ -41,8 +41,6 @@ def lam_max_nbhd(X):
 
 
 def nbhd_path(X, lams, rule="or", max_iter=500, tol=1e-8):
-    """Adjacency (bool p x p) for each lam in `lams` (descending), warm-started.
-    rule='or': i~j if either regression selects the other; 'and': both do."""
     G = _gram_standardized(X)
     B, out = None, []
     for lam in lams:

@@ -26,15 +26,6 @@ def _cd_gram(G, C, lam, B0=None, zero_diag=False, max_iter=500, tol=1e-8):
     return B
 
 
-def lasso_cd(X, y, lam, beta0=None, max_iter=1000, tol=1e-8):
-    """Single lasso: (1/2N)||y - Xb||^2 + lam||b||_1 (no intercept)."""
-    N = X.shape[0]
-    G = X.T @ X / N
-    C = (X.T @ y / N)[:, None]
-    B0 = None if beta0 is None else np.asarray(beta0, float)[:, None]
-    return _cd_gram(G, C, lam, B0, False, max_iter, tol)[:, 0]
-
-
 def _gram_standardized(X):
     Xc = X - X.mean(0)
     sd = Xc.std(0)

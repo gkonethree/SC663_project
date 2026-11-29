@@ -19,7 +19,11 @@ def glasso_estimator(X, ratios):
     bad = np.where(X.std(0) == 0)[0]
     if len(bad):
         raise ValueError(f"column {bad[0]} is constant; drop it first")
-    S = np.cov(X, rowvar=False, bias=True)
+    # Correlation, not covariance: the l1 penalty is not scale invariant, so on
+    # the covariance one lam penalises high-variance variables' edges less.
+    # The zero pattern (the graph) is the same for both; this matches nbhd,
+    # which standardises internally.
+    S = np.corrcoef(X, rowvar=False)
     Zs = glasso_path(S, np.asarray(ratios) * lam_max_glasso(S))
     return [edges_from(Z) for Z in Zs]
 

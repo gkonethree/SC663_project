@@ -25,7 +25,7 @@ def glasso_estimator(X, ratios):
     # which standardises internally.
     S = np.corrcoef(X, rowvar=False)
     Zs = glasso_path(S, np.asarray(ratios) * lam_max_glasso(S))
-    return [edges_from(Z) for Z in Zs]
+    return [edges_from(Z, 1e-5) for Z in Zs]
 
 
 def nbhd_estimator(X, ratios, rule="or"):
@@ -105,7 +105,7 @@ def plot_partA(results, out_dir):
     Ns = results["Ns"]
     cols = plt.cm.viridis(np.linspace(0.05, 0.85, len(Ns)))
     keys = list(results["panels"])
-    for tag, xmax in (("", 1.0), ("_zoom", 0.2)):
+    for tag, xmax in (("", 1.0),):
         fig, axes = plt.subplots(2, 2, figsize=(9, 8), sharex=True, sharey=True)
         for ax, key in zip(axes.ravel(), keys):
             for c, N in zip(cols, Ns):
@@ -126,13 +126,26 @@ def plot_partA(results, out_dir):
         fig.tight_layout()
         fig.savefig(os.path.join(out_dir, f"partA_roc{tag}.png"), dpi=150)
         plt.close(fig)
+
+    all_values = np.concatenate([
+        results["edge_strengths"][key]["values"] for key in keys
+    ])
+
+    global_min = all_values.min()
+    global_max = all_values.max()
+    bins = np.linspace(global_min, global_max, 16)  # 15 equal-width bins
     fig, axes = plt.subplots(2, 2, figsize=(8, 6), sharex=True)
     for ax, key in zip(axes.ravel(), keys):
         s = results["edge_strengths"][key]
-        ax.hist(s["values"], bins=15, color="steelblue")
-        ax.set_title(f"{key.replace('|', ', ')}: |q~| mean {s['mean']:.2f}, "
-                     f"range [{s['min']:.2f}, {s['max']:.2f}]", fontsize=9)
+
+        ax.hist(s["values"], bins=bins, color="steelblue")
+        ax.set_title(
+            f"{key.replace('|', ', ')}: |q~| mean {s['mean']:.2f}, "
+            f"range [{s['min']:.2f}, {s['max']:.2f}]",
+            fontsize=9
+        )
         ax.set_xlabel("|q~_ij| on edges")
+
     fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "partA_strengths.png"), dpi=150)
     plt.close(fig)

@@ -32,6 +32,9 @@ def glasso_path(S, lams, weights=None, max_iter=2000, tol=1e-6):
             sol, info = ADMM_SGL(S, lambda1=float(lam), Omega_0=Omega, Theta_0=Theta, X_0=X, max_iter=max_iter, tol=tol, lambda1_mask=weights)
         Omega = sol["Omega"]
         Theta = sol["Theta"]
+        Theta = (Theta + Theta.T) / 2.0
+        Omega = (Omega + Omega.T) / 2.0
         X = sol["X"]
+        X = (X + X.T) / 2.0
         out.append(Theta.copy())
     return out
